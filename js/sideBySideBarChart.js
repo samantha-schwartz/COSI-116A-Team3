@@ -11,6 +11,12 @@ function sideBySideBarChart() {
     let height = 560;
     let margin = { top: 60, right: 30, bottom: 55, left: 150 };
 
+
+
+    let onSelect = () => { };
+
+    let toggleZip = () => { };
+
     const BLUE = "#4E79A7";    // students
     const ORANGE = "#F28E2B";  // homes with kids
     const GRID = "#ddd";       // light gray lines
@@ -220,6 +226,45 @@ function sideBySideBarChart() {
                     .style("top", (event.pageY - 28) + "px");
             });
 
+        // this clicks to select
+        const selected = new Set();
+
+        // outline the selected rows.
+        function drawSelection() {
+            svg.selectAll(".student-bar, .kids-bar")
+                .attr("stroke", d => selected.has(d.zip) ? "#000" : null)
+                .attr("stroke-width", d => selected.has(d.zip) ? 1.5 : null);
+            svg.selectAll(".row-label")
+                .attr("font-weight", d => selected.has(d.zip) ? "bold" : null);
+            onSelect(Array.from(selected));
+        }
+
+        // select or unselect one ZIP.
+        toggleZip = function (zip, addToSelection) {
+            if (selected.has(zip)) {
+                selected.delete(zip);
+            } else {
+                if (!addToSelection) selected.clear();
+                selected.add(zip);
+            }
+            drawSelection();
+        };
+
+        // click a bar to select it.
+        svg.selectAll(".student-bar, .kids-bar")
+            .style("cursor", "pointer")
+            .on("click.select", (event, d) => {
+
+                event.stopPropagation();
+                toggleZip(d.zip, event.shiftKey);
+            });
+
+        // clicking an empty part of the chart clears the selection
+        svg.on("click.clear", () => {
+            selected.clear();
+            drawSelection();
+        });
+
         return chart;
     }
 
@@ -239,6 +284,20 @@ function sideBySideBarChart() {
     chart.margin = function (value) {
         if (!arguments.length) return margin;
         margin = value;
+        return chart;
+    };
+
+
+    // this helps other code react when the selection changes(this is done to satisfy linking)
+    chart.onSelect = function (value) {
+        if (!arguments.length) return onSelect;
+        onSelect = value;
+        return chart;
+    };
+
+    // lets the map select or unselect a ZIP
+    chart.toggleZip = function (zip, addToSelection) {
+        toggleZip(zip, addToSelection);
         return chart;
     };
 
