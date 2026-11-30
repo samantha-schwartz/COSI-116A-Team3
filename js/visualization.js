@@ -18,7 +18,18 @@
   })).then(data => {
 
     // side-by-side bar chart
-    sideBySideBarChart()("#bar-chart", data);
+    const barChart = sideBySideBarChart()
+      .onSelect(zips => {
+        // this helps in outlining the selected ZIPs on the map and fade the others
+        d3.selectAll("#states path")
+          .style("stroke", d => zips.includes(d.properties.zip) ? "#000" : "white")
+          .style("stroke-width", d => zips.includes(d.properties.zip) ? 3 : 1)
+          .style("opacity", d => zips.length === 0 || zips.includes(d.properties.zip) ? 1 : 0.4)
+          .filter(d => zips.includes(d.properties.zip))
+          .raise();
+      });
+
+    barChart("#bar-chart", data);
 
     // year slider 
     yearSlider()("#year-slider");

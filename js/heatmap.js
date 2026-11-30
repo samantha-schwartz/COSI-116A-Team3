@@ -35,7 +35,7 @@ Promise.all([
     .projection(projection);
 
   // lighter blue = fewer students, darker blue = more students
-  var color = d3.scaleSequential(d3.interpolateBlues)
+  var color = d3.scaleSequential(t => d3.interpolateBlues(0.2 + 0.8 * t))
     .domain([0, d3.max(rows, function (r) { return +r.total_students; })]);
 
   svgStates.selectAll("path")
@@ -43,7 +43,7 @@ Promise.all([
     .enter()
     .append("path")
     .attr("d", path)
-    .attr("stroke", "white")
+    .style("stroke", "white")
     .style("fill", function (d, i) {
       var row = byZip[d.properties.zip];
       return row ? color(+row.total_students) : "#ccc";
