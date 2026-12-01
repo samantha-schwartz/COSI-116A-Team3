@@ -4,11 +4,15 @@
  * Author: Dylan Cashman
  */
 
-var svgStates = d3.select("svg #states"), //finding where to put stuff in the html. css selector language. look for an svg tag, and look for something ith an id of states 
-  svgBoundary = d3.select("svg #boundary"),
+
+//finding where to put stuff in the html. css selector language. look for an svg tag, and look for something ith an id of states 
+var svg = d3.select("svg#map"),
+  mapContent = svg.select("#map-content"),
+  svgStates = mapContent.select("#states"),
+  svgBoundary = mapContent.select("#boundary"),
   states = {},
   startYear = 1910,
-  currentYear = startYear;
+  currentYear = startYear;  
 
 
 var width = 600,
@@ -79,7 +83,7 @@ Promise.all([
       return row ? row.neighborhood + " (" + d.properties.zip + "): " + (+row.total_students).toLocaleString() + " students" : d.properties.zip;
     });
 
-  var schoolLayer = d3.select("svg#map")
+  var schoolLayer = mapContent
     .append("g")
     .attr("class", "school-layer")
     .attr("aria-label", "Greater Boston public schools");
@@ -175,7 +179,7 @@ Promise.all([
     }
   });
 
-  var legend = d3.select("svg#map")
+  var legend = mapContent
     .append("g")
     .attr("class", "school-legend")
     .attr("transform", "translate(14, 20)");
@@ -192,5 +196,29 @@ Promise.all([
     .attr("y", 4)
     .attr("font-size", 12)
     .text("Public schools");
+    
+  // selects the map svg. Once the map is fleshed out we can connect the zoom functionalities to it by inserting the actual map name 
+  const svg = d3.select("svg#map");
 
+  // creates a map group so that all of the elements of the map can be controlled at once. 
+  const mapGroup = svg.select("#map-content");
+
+  // use .zoom to create the zoom feature on the created mapgroup
+  const zoom = d3.zoom()
+    // 1 through 10 is the range of zooms that the user can use 
+    .scaleExtent([1, 10]) 
+    .on("zoom", (event) => {
+        mapGroup.attr("transform", event.transform);
+    });
+
+  // call the created zoom feature for the map
+  svg.call(zoom);
+
+  // the reset button for the zoom, so that when the user clicks it the maps returns to normal zoom
+  d3.select("#resetButton")
+    .on("click", function() {
+        svg.transition()
+            .duration(750)
+            .call(zoom.transform, d3.zoomIdentity);
+    });
 });
