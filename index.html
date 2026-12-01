@@ -35,7 +35,8 @@
 
     <h1>Project Team #3: Are Students Pushing Boston Families Out?, COSI 116A F26, COSI 116A F26</h1>
 
-    <p><strong>Toral Banerjee</strong>, <strong>Sam Schwartz</strong>, <strong>Matthew Surin</strong>, <strong>Ryan Weinsier</strong></p>
+    <p><strong>Toral Banerjee</strong>, <strong>Sam Schwartz</strong>, <strong>Matthew Surin</strong>, <strong>Ryan
+        Weinsier</strong></p>
 
     <p>Project-long Course Project as part of COSI 116A: Information Visualization, taught by <a
         href="https://cs.brandeis.edu/~dylan/">Prof. Dylan Cashman</a>, <a href="https://cs.brandeis.edu/">Brandeis
@@ -61,20 +62,28 @@
 
   <!-- Your visualization here -->
   <div class="vis-holder">
+    <!-- controls at the top -->
+    <div class="controls">
+      <div id="year-slider"></div>
+      <div id="neighborhood-slider"></div>
+      <button id="resetButton">Reset Map View</button>
+    </div>
+
+    <!-- bar chart and map side by side -->
+    <div class="dashboard">
+      <div id="bar-chart"></div>
+      <div id="heatmap">
+        <svg id="map">
+          <g id="boundary"></g>
+          <g id="states"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- details box under both views -->
     <div id="zip-details" class="zip-details" aria-live="polite">
       <p>Hover over a ZIP code or bar for neighbourhood details, or click a school point for its address.</p>
     </div>
-    <div id="bar-chart"></div>
-    <div id="year-slider"></div>
-    <div id="neighborhood-slider"></div>
-    <button id="resetButton">Reset Map View</button>
-    <div id="heatmap">
-      <svg id= "map">
-        <g id="boundary"></g>
-        <g id="states"></g>
-      </svg>
-    </div>
-    <div id="neighborhood-slider"></div>
     <!-- Change viewbox to whatever you want, e.g. "0 0 1000 6000" This determines your aspect ratio and coordinate system -->
     <!-- Delete all the sample SVG code below after the viewbox to before the closing tag. Populate this part of the SVG with D3. -->
     <!-- Don't delete the closing tag! -->
@@ -145,7 +154,7 @@
   <script src="js/sideBySideBarChart.js"></script>
   <script src="js/slider.js"></script>
   <script src="js/visualization.js"></script>
-  <script src="js/heatmap.js"></script> 
+  <script src="js/heatmap.js"></script>
   <script src="static/colors.js"></script>
 </body>
 
