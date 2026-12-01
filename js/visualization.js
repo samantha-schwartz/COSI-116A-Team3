@@ -31,6 +31,9 @@
 
     barChart("#bar-chart", data);
 
+    // this lets the map  select a ZIP in the bar chart
+    window.selectZipFromMap = (zip, add) => barChart.toggleZip(zip, add);
+
     // year slider 
     yearSlider()("#year-slider");
 

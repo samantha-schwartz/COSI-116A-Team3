@@ -48,6 +48,11 @@ Promise.all([
       var row = byZip[d.properties.zip];
       return row ? color(+row.total_students) : "#ccc";
     })
+    .style("cursor", "pointer")
+    .on("click", function (event, d) {
+      // this  tell the bar chart which ZIP was clicked 
+      if (window.selectZipFromMap) window.selectZipFromMap(d.properties.zip, event.shiftKey);
+    })
     .append("svg:title")
     .text(function (d) {
       var row = byZip[d.properties.zip];
