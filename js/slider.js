@@ -1,108 +1,24 @@
-/* Sliders for year and neighborhood data selection
- */
 
-function yearSlider() {
+function yearButtons() {
 
     function chart(selector) {
 
-        // set the two available years
-        const years = [2015, 2024];
-        let selectedYear = 2015;
+        const buttons = d3.select(selector)
+            .selectAll(".year-button");
 
-        // set the slider dimensions
-        const width = 600;
-        const height = 100;
+        buttons.on("click", function() {
 
-        // create the svg container
-        const svg = d3.select(selector)
-            .append("svg")
-            .attr("viewBox", `0 0 ${width} ${height}`)
-            .style("width", "100%");
+            const selectedYear = +d3.select(this).attr("data-year");
 
-        // create a scale for the two years
-        const x = d3.scalePoint()
-            .domain(years)
-            .range([30, width - 30]);
+            buttons.classed("active", false);
 
-        // display the currently selected year
-        const yearLabel = svg.append("text")
-            .attr("x", width / 2)
-            .attr("y", 20)
-            .attr("text-anchor", "middle")
-            .attr("font-size", 18)
-            .attr("font-weight", "bold")
-            .text(selectedYear);
+            d3.select(this).classed("active", true);
 
-        // draw the slider track
-        svg.append("line")
-            .attr("x1", x(2015))
-            .attr("x2", x(2024))
-            .attr("y1", 50)
-            .attr("y2", 50)
-            .attr("stroke", "#ddd")
-            .attr("stroke-width", 6)
-            .attr("stroke-linecap", "round");
-
-        // create the draggable slider handle
-        const handle = svg.append("circle")
-            .attr("cx", x(selectedYear))
-            .attr("cy", 50)
-            .attr("r", 10)
-            .attr("fill", "#4E79A7")
-            .style("cursor", "pointer");
-
-        // update the selected year and handle position
-        function update(year) {
-
-            selectedYear = year;
-
-            handle.attr("cx", x(selectedYear));
-            yearLabel.text(selectedYear);
-
-        }
-
-        // allow the handle to be dragged between the two years
-        const drag = d3.drag()
-            .on("drag", function(event) {
-
-                const [mouseX] = d3.pointer(
-                    event,
-                    svg.node()
-                );
-
-                // choose the closest year based on the mouse position
-                const selected = mouseX < width / 2
-                    ? 2015
-                    : 2024;
-
-                update(selected);
-
-            });
-
-        handle.call(drag);
-
-        // allow users to click the track to change years
-        svg.on("click", function(event) {
-
-            const [mouseX] = d3.pointer(event);
-
-            update(mouseX < width / 2 ? 2015 : 2024);
+            if (window.selectYear) {
+                window.selectYear(selectedYear);
+            }
 
         });
-
-        // display the first year below the slider
-        svg.append("text")
-            .attr("x", x(2015))
-            .attr("y", 80)
-            .attr("text-anchor", "middle")
-            .text("2015");
-
-        // display the second year below the slider
-        svg.append("text")
-            .attr("x", x(2024))
-            .attr("y", 80)
-            .attr("text-anchor", "middle")
-            .text("2024");
 
         return chart;
     }
@@ -141,11 +57,14 @@ function neighborhoodSlider() {
         const controls = d3.select(controlsSelector);
         controls.selectAll("*").remove();
 
-        // create the category dropdown menu
-        controls.append("label")
+        // Create category dropdown separately
+        const categoryControls = d3.select("#category-control");
+        categoryControls.selectAll("*").remove();
+
+        categoryControls.append("label")
             .text("Choose a category: ");
 
-        const dropdown = controls.append("select")
+        const dropdown = categoryControls.append("select")
             .style("margin-left", "8px")
             .style("padding", "6px");
 

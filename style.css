@@ -174,3 +174,52 @@ path {
 #resetButton:hover {
     background-color: #eee;
 }
+
+.controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 15px;
+    max-width: 1400px;
+    margin: 20px auto;
+}
+
+#category-control {
+    flex: 0 0 auto;
+}
+
+#year-buttons {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex: 0 0 auto;
+}
+
+#neighborhood-slider {
+    flex: 1;
+    min-width: 200px;
+}
+
+.year-button {
+    padding: 10px 20px;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    background: white;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.year-button.active {
+    background-color: #4E79A7;
+    color: white;
+    border-color: #4E79A7;
+}
+
+.year-button:hover {
+    background-color: #eee;
+}
+
+.year-button.active:hover {
+    background-color: #3B638B;
+}

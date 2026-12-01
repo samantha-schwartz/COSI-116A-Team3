@@ -47,7 +47,7 @@
     window.selectZipFromMap = (zip, add) => barChart.toggleZip(zip, add);
 
     // year slider 
-    yearSlider()("#year-slider");
+    yearButtons()("#year-buttons");
 
     // neighborhood slider
     neighborhoodSlider()("#neighborhood-slider", data);
