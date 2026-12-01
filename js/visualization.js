@@ -49,6 +49,9 @@
 
     barChart("#bar-chart", data);
 
+    // the Clear selection button unselects everything in the bar chart and map
+    d3.select("#clear-selection").on("click", () => barChart.clearSelection());
+
     // this lets the map  select a ZIP in the bar chart
     window.selectZipFromMap = (zip, add) => barChart.toggleZip(zip, add);
 

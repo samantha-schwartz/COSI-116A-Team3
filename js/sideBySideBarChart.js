@@ -18,6 +18,9 @@ function sideBySideBarChart() {
     let toggleZip = () => { };
     let updateYear = () => { };
 
+    // empties the selection 
+    let clearSelection = () => { };
+
     const BLUE = "#4E79A7";    // students
     const ORANGE = "#F28E2B";  // homes with kids
     const GRID = "#ddd";       // light gray lines
@@ -246,6 +249,12 @@ function sideBySideBarChart() {
             drawSelection();
         });
 
+        // lets the Clear selection button empty the selection
+        clearSelection = function () {
+            selected.clear();
+            drawSelection();
+        };
+
         return chart;
     }
 
@@ -284,6 +293,12 @@ function sideBySideBarChart() {
 
     chart.updateYear = function (year) {
         updateYear(year);
+        return chart;
+    };
+
+    // lets other code (the Clear selection button) unselect everything
+    chart.clearSelection = function () {
+        clearSelection();
         return chart;
     };
 
