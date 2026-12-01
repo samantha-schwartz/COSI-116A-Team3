@@ -25,8 +25,9 @@ d3.select("svg#map").attr("viewBox", `0 0 ${width} ${height}`);
 Promise.all([
   d3.json("data/boston_zips.geojson"),
   d3.csv("data/boston_student_housing_summary_by_zip.csv"),
-  d3.json("data/greater_boston_schools.geojson")
-]).then(function ([zips, rows, schools]) {
+  d3.json("data/greater_boston_schools.geojson"),
+  d3.json("data/nearby_zips.geojson")
+]).then(function ([zips, rows, schools, nearby]) {
 
   // look up each ZIP's row by its ZIP code
   var byZip = {};
@@ -60,6 +61,15 @@ Promise.all([
     }
   }
 
+  // nearby areas that are not in our data, drawn  for context
+  svgBoundary.selectAll("path")
+    .data(nearby.features)
+    .enter()
+    .append("path")
+    .attr("d", path)
+    .style("fill", "#f4f4f4")
+    .style("stroke", "#bbb")
+    .style("stroke-width", 0.7);
   svgStates.selectAll("path")
     .data(zips.features)
     .enter()
