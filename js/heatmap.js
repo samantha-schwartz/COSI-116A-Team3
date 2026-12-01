@@ -189,7 +189,7 @@ Promise.all([
     }
   });
 
-  var legend = mapContent
+  var legend = svg
     .append("g")
     .attr("class", "school-legend")
     .attr("transform", "translate(14, 20)");
@@ -206,9 +206,6 @@ Promise.all([
     .attr("y", 4)
     .attr("font-size", 12)
     .text("Public schools");
-    
-  // selects the map svg. Once the map is fleshed out we can connect the zoom functionalities to it by inserting the actual map name 
-  const svg = d3.select("svg#map");
 
   // creates a map group so that all of the elements of the map can be controlled at once. 
   const mapGroup = svg.select("#map-content");
