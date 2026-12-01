@@ -2,10 +2,10 @@
 */
 
 // selects the map svg. Once the map is fleshed out we can connect the zoom functionalities to it by inserting the actual map name 
-const svg = d3.select("MAPSVGNAME");
+const svg = d3.select("svg#map");
 
 // creates a map group so that all of the elements of the map can be controlled at once. 
-const mapGroup = svg.select("SVGELEMENTS");
+const mapGroup = svg.select("#map-content");
 
 // use .zoom to create the zoom feature on the created mapgroup
 const zoom = d3.zoom()
