@@ -9,12 +9,24 @@
     "Upham's Corner & Columbia Point": "Upham's Corner"
   };
 
+  window.showZipDetails = row => {
+    const details = d3.select("#zip-details");
+    details.selectAll("*").remove();
+    details.append("h2").text(`${row.neighborhood || row.name} (${row.zip})`);
+    details.append("p")
+      .text(`Off-campus students: ${d3.format(",")(row.students)}`);
+    details.append("p")
+      .text(`Homes with children: ${d3.format(".1f")(row.kids2024)}% (${d3.format(",")(row.households2024)} estimated households)`);
+  };
+
   // load the data, turning text into numbers as each row comes in
   d3.csv("data/boston_student_housing_summary_by_zip.csv", d => ({
     zip: d.zip_code,
     name: shortNames[d.neighborhood] || d.neighborhood,
+    neighborhood: d.neighborhood,
     students: +d.total_students,
-    kids2024: +d.pct_with_children_2024
+    kids2024: +d.pct_with_children_2024,
+    households2024: +d.est_households_with_children_2024
   })).then(data => {
 
     // side-by-side bar chart

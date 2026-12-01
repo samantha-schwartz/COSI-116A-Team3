@@ -38,6 +38,19 @@ Promise.all([
   var color = d3.scaleSequential(t => d3.interpolateBlues(0.2 + 0.8 * t))
     .domain([0, d3.max(rows, function (r) { return +r.total_students; })]);
 
+  function showDetails(d) {
+    var row = byZip[d.properties.zip];
+    if (row && window.showZipDetails) {
+      window.showZipDetails({
+        zip: d.properties.zip,
+        neighborhood: row.neighborhood,
+        students: +row.total_students,
+        kids2024: +row.pct_with_children_2024,
+        households2024: +row.est_households_with_children_2024
+      });
+    }
+  }
+
   svgStates.selectAll("path")
     .data(zips.features)
     .enter()
@@ -49,8 +62,10 @@ Promise.all([
       return row ? color(+row.total_students) : "#ccc";
     })
     .style("cursor", "pointer")
+    .on("mouseover.details", function (event, d) { showDetails(d); })
     .on("click", function (event, d) {
-      // this  tell the bar chart which ZIP was clicked 
+      showDetails(d);
+      // this tells the bar chart which ZIP was clicked
       if (window.selectZipFromMap) window.selectZipFromMap(d.properties.zip, event.shiftKey);
     })
     .append("svg:title")
