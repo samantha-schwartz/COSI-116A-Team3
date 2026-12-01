@@ -83,6 +83,31 @@ svg#map {
 	height: 700px;
  }
 
+#heatmap {
+	position: relative;
+	width: 900px;
+	max-width: 100%;
+}
+
+#school-popup {
+	position: absolute;
+	z-index: 2;
+	max-width: 260px;
+	padding: 8px 10px;
+	border: 1px solid #777;
+	border-radius: 4px;
+	background: #fff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+	font-size: 14px;
+	line-height: 1.35;
+	pointer-events: none;
+}
+
+#school-popup strong {
+	display: block;
+	margin-bottom: 3px;
+}
+
 #zip-details {
 	max-width: 900px;
 	margin: 16px auto;

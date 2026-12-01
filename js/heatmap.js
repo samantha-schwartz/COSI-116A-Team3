@@ -20,16 +20,21 @@ d3.select("svg#map").attr("viewBox", `0 0 ${width} ${height}`);
 // loaded the Boston ZIP shapes and our data at the same time
 Promise.all([
   d3.json("data/boston_zips.geojson"),
-  d3.csv("data/boston_student_housing_summary_by_zip.csv")
-]).then(function ([zips, rows]) {
+  d3.csv("data/boston_student_housing_summary_by_zip.csv"),
+  d3.json("data/greater_boston_schools.geojson")
+]).then(function ([zips, rows, schools]) {
 
   // look up each ZIP's row by its ZIP code
   var byZip = {};
   rows.forEach(function (r) { byZip[r.zip_code] = r; });
 
-  //this helps in kind of looking up the map to fit our 20 ZIPs
   var projection = d3.geoMercator()
     .fitSize([width, height], zips);
+  var schoolsInZipCodes = schools.features.filter(function (school) {
+    return zips.features.some(function (zip) {
+      return d3.geoContains(zip, school.geometry.coordinates);
+    });
+  });
 
   var path = d3.geoPath()
     .projection(projection);
@@ -73,5 +78,119 @@ Promise.all([
       var row = byZip[d.properties.zip];
       return row ? row.neighborhood + " (" + d.properties.zip + "): " + (+row.total_students).toLocaleString() + " students" : d.properties.zip;
     });
+
+  var schoolLayer = d3.select("svg#map")
+    .append("g")
+    .attr("class", "school-layer")
+    .attr("aria-label", "Greater Boston public schools");
+  var heatmap = d3.select("#heatmap");
+  var schoolPopup = heatmap.append("div")
+    .attr("id", "school-popup")
+    .attr("role", "status")
+    .attr("aria-live", "polite")
+    .style("display", "none");
+  var pinnedSchool = null;
+
+  function positionSchoolPopup(event) {
+    var bounds = heatmap.node().getBoundingClientRect();
+    var popupNode = schoolPopup.node();
+    var left = event.clientX - bounds.left + 12;
+    var top = event.clientY - bounds.top + 12;
+    left = Math.max(8, Math.min(left, bounds.width - popupNode.offsetWidth - 8));
+    top = Math.max(8, Math.min(top, bounds.height - popupNode.offsetHeight - 8));
+    schoolPopup.style("left", left + "px").style("top", top + "px");
+  }
+
+  function showSchoolPopup(event, school) {
+    schoolPopup.selectAll("*").remove();
+    schoolPopup.append("strong").text(school.properties.name);
+    schoolPopup.append("div")
+      .text([school.properties.address, school.properties.town].filter(Boolean).join(", "));
+    if (school.properties.type) {
+      schoolPopup.append("div").text(school.properties.type);
+    }
+    schoolPopup.style("display", "block");
+    positionSchoolPopup(event);
+  }
+
+  schoolLayer.selectAll("circle")
+    .data(schoolsInZipCodes)
+    .join("circle")
+    .attr("class", "school-point")
+    .attr("cx", function (d) { return projection(d.geometry.coordinates)[0]; })
+    .attr("cy", function (d) { return projection(d.geometry.coordinates)[1]; })
+    .attr("r", 2.2)
+    .attr("fill", "#5f625e")
+    .attr("opacity", 0.7)
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 0.45)
+    .attr("tabindex", 0)
+    .attr("aria-label", function (d) {
+      return d.properties.name + ", " + d.properties.address + ", " + d.properties.town;
+    })
+    .style("cursor", "pointer")
+    .on("mouseover.popup", function (event, d) {
+      if (!pinnedSchool) showSchoolPopup(event, d);
+    })
+    .on("mousemove.popup", function (event) {
+      if (!pinnedSchool) positionSchoolPopup(event);
+    })
+    .on("mouseout.popup", function () {
+      if (!pinnedSchool) schoolPopup.style("display", "none");
+    })
+    .on("focus.popup", function (event, d) {
+      if (!pinnedSchool) {
+        var bounds = this.getBoundingClientRect();
+        showSchoolPopup({ clientX: bounds.left, clientY: bounds.top }, d);
+      }
+    })
+    .on("blur.popup", function () {
+      if (!pinnedSchool) schoolPopup.style("display", "none");
+    })
+    .on("click.details", function (event, d) {
+      event.stopPropagation();
+      pinnedSchool = d;
+      showSchoolPopup(event, d);
+    })
+    .on("keydown.details", function (event, d) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        pinnedSchool = d;
+        var bounds = this.getBoundingClientRect();
+        showSchoolPopup({ clientX: bounds.left, clientY: bounds.top }, d);
+      }
+    });
+
+  d3.select("svg#map").on("click.school-popup", function (event) {
+    if (!event.target.classList.contains("school-point")) {
+      pinnedSchool = null;
+      schoolPopup.style("display", "none");
+    }
+  });
+
+  d3.select(document).on("keydown.school-popup", function (event) {
+    if (event.key === "Escape") {
+      pinnedSchool = null;
+      schoolPopup.style("display", "none");
+    }
+  });
+
+  var legend = d3.select("svg#map")
+    .append("g")
+    .attr("class", "school-legend")
+    .attr("transform", "translate(14, 20)");
+
+  legend.append("circle")
+    .attr("r", 3)
+    .attr("fill", "#5f625e")
+    .attr("opacity", 0.8)
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 0.45);
+
+  legend.append("text")
+    .attr("x", 9)
+    .attr("y", 4)
+    .attr("font-size", 12)
+    .text("Public schools");
 
 });
