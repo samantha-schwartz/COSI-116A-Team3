@@ -12,7 +12,7 @@ var svg = d3.select("svg#map"),
   svgBoundary = mapContent.select("#boundary"),
   states = {},
   startYear = 1910,
-  currentYear = startYear;  
+  currentYear = startYear;
 
 
 var width = 600,
@@ -97,6 +97,10 @@ Promise.all([
       .text(selectedCategory === "families"
         ? "Homes with children, " + selectedYear + " (%)"
         : "Off-campus students (Fall 2024)");
+
+
+    // update the color bar to match the new colors
+    updateColorBar();
   }
 
   window.updateHeatmapYear = function (year) {
@@ -261,6 +265,47 @@ Promise.all([
       ? "Homes with children, " + selectedYear + " (%)"
       : "Off-campus students (Fall 2024)");
 
+  // color bar for the legend: light = fewer, dark = more
+  var gradient = svg.append("defs")
+    .append("linearGradient")
+    .attr("id", "zip-legend-gradient");
+
+  legend.append("rect")
+    .attr("x", -6)
+    .attr("y", 32)
+    .attr("width", 140)
+    .attr("height", 10)
+    .style("fill", "url(#zip-legend-gradient)")
+    .style("stroke", "#999")
+    .style("stroke-width", 0.5);
+
+  // numbers under the left and right ends of the color bar
+  var legendMin = legend.append("text")
+    .attr("x", -6)
+    .attr("y", 55)
+    .attr("font-size", 10);
+
+  var legendMax = legend.append("text")
+    .attr("x", 134)
+    .attr("y", 55)
+    .attr("font-size", 10)
+    .attr("text-anchor", "end");
+
+  // fills the color bar with the colors of the current category
+  function updateColorBar() {
+    var scale = selectedCategory === "families" ? familyColor : studentColor;
+    var lo = scale.domain()[0];
+    var hi = scale.domain()[1];
+
+    gradient.selectAll("stop")
+      .data(d3.range(0, 1.01, 0.1))
+      .join("stop")
+      .attr("offset", function (t) { return (t * 100) + "%"; })
+      .attr("stop-color", function (t) { return scale(lo + t * (hi - lo)); });
+
+    legendMin.text(selectedCategory === "families" ? "0%" : "0");
+    legendMax.text(selectedCategory === "families" ? hi + "%" : d3.format(",")(hi));
+  }
   updateZipColors();
 
   // creates a map group so that all of the elements of the map can be controlled at once. 
@@ -269,9 +314,9 @@ Promise.all([
   // use .zoom to create the zoom feature on the created mapgroup
   const zoom = d3.zoom()
     // 1 through 10 is the range of zooms that the user can use 
-    .scaleExtent([1, 10]) 
+    .scaleExtent([1, 10])
     .on("zoom", (event) => {
-        mapGroup.attr("transform", event.transform);
+      mapGroup.attr("transform", event.transform);
     });
 
   // call the created zoom feature for the map
@@ -279,9 +324,9 @@ Promise.all([
 
   // the reset button for the zoom, so that when the user clicks it the maps returns to normal zoom
   d3.select("#resetButton")
-    .on("click", function() {
-        svg.transition()
-            .duration(750)
-            .call(zoom.transform, d3.zoomIdentity);
+    .on("click", function () {
+      svg.transition()
+        .duration(750)
+        .call(zoom.transform, d3.zoomIdentity);
     });
 });
