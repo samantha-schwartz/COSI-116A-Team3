@@ -2,6 +2,9 @@
 // variables and prevent conflicts with other scripts
 ((() => {
 
+  window.selectedYear = 2015;
+  window.selectedCategory = "families";
+
   // shorter names for the long neighborhood labels
   const shortNames = {
     "Fenway/Kenmore": "Fenway",
@@ -11,12 +14,13 @@
 
   window.showZipDetails = row => {
     const details = d3.select("#zip-details");
+    const year = window.selectedYear || 2024;
     details.selectAll("*").remove();
     details.append("h2").text(`${row.neighborhood || row.name} (${row.zip})`);
     details.append("p")
       .text(`Off-campus students: ${d3.format(",")(row.students)}`);
     details.append("p")
-      .text(`Homes with children: ${d3.format(".1f")(row.kids2024)}% (${d3.format(",")(row.households2024)} estimated households)`);
+      .text(`Homes with children (${year}): ${d3.format(".1f")(row["kids" + year])}% (${d3.format(",")(row["households" + year])} estimated households)`);
   };
 
   // load the data, turning text into numbers as each row comes in
@@ -25,7 +29,9 @@
     name: shortNames[d.neighborhood] || d.neighborhood,
     neighborhood: d.neighborhood,
     students: +d.total_students,
+    kids2015: +d.pct_with_children_2015,
     kids2024: +d.pct_with_children_2024,
+    households2015: +d.est_households_with_children_2015,
     households2024: +d.est_households_with_children_2024
   })).then(data => {
 
@@ -46,11 +52,18 @@
     // this lets the map  select a ZIP in the bar chart
     window.selectZipFromMap = (zip, add) => barChart.toggleZip(zip, add);
 
-    // year slider 
-    yearButtons()("#year-buttons");
-
     // neighborhood slider
-    neighborhoodSlider()("#neighborhood-slider", data);
+    const neighborhoodControl = neighborhoodSlider()("#neighborhood-slider", data);
+
+    window.selectYear = year => {
+      window.selectedYear = year;
+      barChart.updateYear(year);
+      neighborhoodControl.updateYear();
+      if (window.updateHeatmapYear) window.updateHeatmapYear(year);
+    };
+
+    // year buttons
+    yearButtons()("#year-buttons");
 
   });
 

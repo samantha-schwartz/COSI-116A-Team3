@@ -36,7 +36,6 @@ function neighborhoodSlider() {
         const metrics = {
             families: {
                 label: "Homes with families",
-                field: "kids2024",
                 format: d => d + "%",
                 color: "#F28E2B"
             },
@@ -120,15 +119,18 @@ function neighborhoodSlider() {
 
             // get the selected category
             const metric = metrics[selectedMetric];
+            const field = selectedMetric === "families"
+                ? "kids" + (window.selectedYear || 2024)
+                : "students";
 
             // sort neighborhoods from lowest to highest value
             sortedData = data
                 .filter(d =>
-                    d[metric.field] !== null &&
-                    Number.isFinite(d[metric.field])
+                    d[field] !== null &&
+                    Number.isFinite(d[field])
                 )
                 .sort((a, b) =>
-                    a[metric.field] - b[metric.field]
+                    a[field] - b[field]
                 );
 
             // keep the selected position within the slider range
@@ -151,7 +153,7 @@ function neighborhoodSlider() {
 
             // display the neighborhood's value
             neighborhoodValue
-                .text(metric.format(selected[metric.field]));
+                .text(metric.format(selected[field]));
 
             // change the slider color based on the selected category
             slider.style("accent-color", metric.color);
@@ -171,6 +173,10 @@ function neighborhoodSlider() {
         dropdown.on("change", function() {
 
             selectedMetric = this.value;
+            window.selectedCategory = selectedMetric;
+            if (window.updateHeatmapCategory) {
+                window.updateHeatmapCategory(selectedMetric);
+            }
 
             // start at the lowest neighborhood
             selectedIndex = 0;
@@ -185,6 +191,11 @@ function neighborhoodSlider() {
 
             update();
         });
+
+        chart.updateYear = function () {
+            update();
+            return chart;
+        };
 
         // display the initial neighborhood
         update();

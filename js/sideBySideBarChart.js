@@ -1,6 +1,6 @@
 /* Side-by-side bar chart (reusable chart model)
  * Left (blue): number of off-campus students in each neighborhood
- * Right (orange): percent of homes with kids in 2024
+ * Right (orange): percent of homes with kids in the selected year
  * One row per Boston ZIP code, sorted from most students to fewest
  * Styling matches the example chart in the course template
  */
@@ -16,6 +16,7 @@ function sideBySideBarChart() {
     let onSelect = () => { };
 
     let toggleZip = () => { };
+    let updateYear = () => { };
 
     const BLUE = "#4E79A7";    // students
     const ORANGE = "#F28E2B";  // homes with kids
@@ -104,7 +105,7 @@ function sideBySideBarChart() {
             .attr("class", "kids-bar")
             .attr("x", middle)
             .attr("y", d => y(d.zip))
-            .attr("width", d => xKids(d.kids2024) - middle)
+            .attr("width", d => xKids(d["kids" + (window.selectedYear || 2024)]) - middle)
             .attr("height", y.bandwidth())
             .attr("fill", ORANGE);
 
@@ -146,6 +147,7 @@ function sideBySideBarChart() {
 
         // axis titles
         svg.append("text")
+            .attr("class", "student-axis-title")
             .attr("x", (margin.left + middle) / 2)
             .attr("y", height - 20)
             .attr("text-anchor", "middle")
@@ -154,12 +156,20 @@ function sideBySideBarChart() {
             .text("Off-campus students (Fall 2024)");
 
         svg.append("text")
+            .attr("class", "kids-axis-title")
             .attr("x", (middle + width - margin.right) / 2)
             .attr("y", height - 20)
             .attr("text-anchor", "middle")
             .attr("font-size", 11)
             .attr("font-weight", "bold")
-            .text("Homes with kids, 2024 (%)");
+            .text("Homes with kids, " + (window.selectedYear || 2024) + " (%)");
+
+        updateYear = function (year) {
+            svg.selectAll(".kids-bar")
+                .attr("width", d => xKids(d["kids" + year]) - middle);
+            svg.select(".kids-axis-title")
+                .text("Homes with kids, " + year + " (%)");
+        };
 
         // chart title, top left like the template example
         svg.append("text")
@@ -269,6 +279,11 @@ function sideBySideBarChart() {
     // lets the map select or unselect a ZIP
     chart.toggleZip = function (zip, addToSelection) {
         toggleZip(zip, addToSelection);
+        return chart;
+    };
+
+    chart.updateYear = function (year) {
+        updateYear(year);
         return chart;
     };
 

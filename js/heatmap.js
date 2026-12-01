@@ -33,6 +33,8 @@ Promise.all([
   var byZip = {};
   rows.forEach(function (r) { byZip[r.zip_code] = r; });
 
+  var selectedYear = window.selectedYear || 2024;
+  var selectedCategory = window.selectedCategory || "families";
   var projection = d3.geoMercator()
     .fitSize([width, height], zips);
   var schoolsInZipCodes = schools.features.filter(function (school) {
@@ -44,8 +46,9 @@ Promise.all([
   var path = d3.geoPath()
     .projection(projection);
 
-  // lighter blue = fewer students, darker blue = more students
-  var color = d3.scaleSequential(t => d3.interpolateBlues(0.2 + 0.8 * t))
+  var familyColor = d3.scaleSequential(t => d3.interpolateOranges(0.2 + 0.8 * t))
+    .domain([0, 40]);
+  var studentColor = d3.scaleSequential(t => d3.interpolateBlues(0.2 + 0.8 * t))
     .domain([0, d3.max(rows, function (r) { return +r.total_students; })]);
 
   function showDetails(d) {
@@ -55,11 +58,56 @@ Promise.all([
         zip: d.properties.zip,
         neighborhood: row.neighborhood,
         students: +row.total_students,
+        kids2015: +row.pct_with_children_2015,
         kids2024: +row.pct_with_children_2024,
+        households2015: +row.est_households_with_children_2015,
         households2024: +row.est_households_with_children_2024
       });
     }
   }
+
+  function zipFill(row) {
+    return selectedCategory === "families"
+      ? familyColor(+row["pct_with_children_" + selectedYear])
+      : studentColor(+row.total_students);
+  }
+
+  function zipLabel(d) {
+    var row = byZip[d.properties.zip];
+    if (!row) return d.properties.zip;
+    if (selectedCategory === "families") {
+      return row.neighborhood + " (" + d.properties.zip + "): " +
+        (+row["pct_with_children_" + selectedYear]).toFixed(1) +
+        "% of homes with children in " + selectedYear;
+    }
+    return row.neighborhood + " (" + d.properties.zip + "): " +
+      (+row.total_students).toLocaleString() + " off-campus students (Fall 2024)";
+  }
+
+  function updateZipColors() {
+    svgStates.selectAll("path")
+      .style("fill", function (d) {
+        var row = byZip[d.properties.zip];
+        return row ? zipFill(row) : "#ccc";
+      })
+      .select("title")
+      .text(zipLabel);
+
+    legend.select(".zip-legend-label")
+      .text(selectedCategory === "families"
+        ? "Homes with children, " + selectedYear + " (%)"
+        : "Off-campus students (Fall 2024)");
+  }
+
+  window.updateHeatmapYear = function (year) {
+    selectedYear = year;
+    updateZipColors();
+  };
+
+  window.updateHeatmapCategory = function (category) {
+    selectedCategory = category;
+    updateZipColors();
+  };
 
   // nearby areas that are not in our data, drawn  for context
   svgBoundary.selectAll("path")
@@ -76,9 +124,9 @@ Promise.all([
     .append("path")
     .attr("d", path)
     .style("stroke", "white")
-    .style("fill", function (d, i) {
+    .style("fill", function (d) {
       var row = byZip[d.properties.zip];
-      return row ? color(+row.total_students) : "#ccc";
+      return row ? zipFill(row) : "#ccc";
     })
     .style("cursor", "pointer")
     .on("mouseover.details", function (event, d) { showDetails(d); })
@@ -88,10 +136,7 @@ Promise.all([
       if (window.selectZipFromMap) window.selectZipFromMap(d.properties.zip, event.shiftKey);
     })
     .append("svg:title")
-    .text(function (d) {
-      var row = byZip[d.properties.zip];
-      return row ? row.neighborhood + " (" + d.properties.zip + "): " + (+row.total_students).toLocaleString() + " students" : d.properties.zip;
-    });
+    .text(zipLabel);
 
   var schoolLayer = mapContent
     .append("g")
@@ -206,6 +251,17 @@ Promise.all([
     .attr("y", 4)
     .attr("font-size", 12)
     .text("Public schools");
+
+  legend.append("text")
+    .attr("class", "zip-legend-label")
+    .attr("x", -6)
+    .attr("y", 25)
+    .attr("font-size", 11)
+    .text(selectedCategory === "families"
+      ? "Homes with children, " + selectedYear + " (%)"
+      : "Off-campus students (Fall 2024)");
+
+  updateZipColors();
 
   // creates a map group so that all of the elements of the map can be controlled at once. 
   const mapGroup = svg.select("#map-content");
