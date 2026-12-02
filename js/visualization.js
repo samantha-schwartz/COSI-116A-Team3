@@ -26,7 +26,16 @@
     // one line that shows the change from 2015 to 2024
     details.append("p")
       .style("font-weight", "bold")
-      .text(`Change 2015 → 2024: ${d3.format(".1f")(row.kids2015)}% → ${d3.format(".1f")(row.kids2024)}%`);
+      .text(`Change in number of homes with children from 2015 → 2024: ${d3.format(".1f")(row.kids2015)}% → ${d3.format(".1f")(row.kids2024)}%`);
+
+    // shows the change in rent from 2015 to 2024
+      if (row.rent2015 == ''){
+      details.append("p")
+        .text(`Rent change from 2015 -> 2025: 2015 average rent not found`);
+      } else {
+      details.append("p")
+        .text(`Rent change from 2015 -> 2025: ${d3.format(",")(row.rent2015)} → ${d3.format(",")(row.rent2025)}`);
+      }
   };
 
   // load the data, turning text into numbers as each row comes in
@@ -38,7 +47,10 @@
     kids2015: +d.pct_with_children_2015,
     kids2024: +d.pct_with_children_2024,
     households2015: +d.est_households_with_children_2015,
-    households2024: +d.est_households_with_children_2024
+    households2024: +d.est_households_with_children_2024,
+    rent2015: +d.avg_rent_2015,
+    rent2025: +d.avg_rent_2025
+
   })).then(data => {
 
     let neighborhoodControl;
