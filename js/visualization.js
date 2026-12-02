@@ -35,6 +35,8 @@
     households2024: +d.est_households_with_children_2024
   })).then(data => {
 
+    let neighborhoodControl;
+
     // side-by-side bar chart
     const barChart = sideBySideBarChart()
       .onSelect(zips => {
@@ -45,6 +47,9 @@
           .style("opacity", d => zips.length === 0 || zips.includes(d.properties.zip) ? 1 : 0.4)
           .filter(d => zips.includes(d.properties.zip))
           .raise();
+        if (neighborhoodControl && zips.length > 0) {
+          neighborhoodControl.selectZip(zips[zips.length - 1]);
+        }
       });
 
     barChart("#bar-chart", data);
@@ -54,9 +59,11 @@
 
     // this lets the map  select a ZIP in the bar chart
     window.selectZipFromMap = (zip, add) => barChart.toggleZip(zip, add);
+    window.selectZipFromSlider = zip => barChart.setSelection([zip]);
 
     // neighborhood slider
-    const neighborhoodControl = neighborhoodSlider()("#neighborhood-slider", data);
+    neighborhoodControl = neighborhoodSlider()("#neighborhood-slider", data);
+    window.selectZipFromSlider(neighborhoodControl.getSelectedZip());
 
     window.selectYear = year => {
       window.selectedYear = year;

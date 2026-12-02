@@ -113,6 +113,7 @@ function neighborhoodSlider() {
 
         // store the neighborhoods in sorted order
         let sortedData = [];
+        let selectedZip = null;
 
         // update the selected neighborhood and its information
         function update() {
@@ -139,6 +140,11 @@ function neighborhoodSlider() {
                 sortedData.length - 1
             );
 
+            const selectedZipIndex = sortedData.findIndex(d => d.zip === selectedZip);
+            if (selectedZipIndex !== -1) {
+                selectedIndex = selectedZipIndex;
+            }
+
             // update the slider to match the number of neighborhoods
             slider
                 .attr("max", sortedData.length - 1)
@@ -146,6 +152,7 @@ function neighborhoodSlider() {
 
             // get the currently selected neighborhood
             const selected = sortedData[selectedIndex];
+            selectedZip = selected.zip;
 
             // display the neighborhood name
             neighborhoodName
@@ -178,9 +185,6 @@ function neighborhoodSlider() {
                 window.updateHeatmapCategory(selectedMetric);
             }
 
-            // start at the lowest neighborhood
-            selectedIndex = 0;
-
             update();
         });
 
@@ -188,9 +192,27 @@ function neighborhoodSlider() {
         slider.on("input", function() {
 
             selectedIndex = +this.value;
+            selectedZip = sortedData[selectedIndex].zip;
 
             update();
+            if (window.selectZipFromSlider) {
+                window.selectZipFromSlider(selectedZip);
+            }
         });
+
+        chart.selectZip = function (zip) {
+            const index = sortedData.findIndex(d => d.zip === zip);
+            if (index !== -1) {
+                selectedIndex = index;
+                selectedZip = zip;
+                update();
+            }
+            return chart;
+        };
+
+        chart.getSelectedZip = function () {
+            return selectedZip;
+        };
 
         chart.updateYear = function () {
             update();

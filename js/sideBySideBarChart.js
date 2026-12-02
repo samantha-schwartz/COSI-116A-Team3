@@ -16,6 +16,7 @@ function sideBySideBarChart() {
     let onSelect = () => { };
 
     let toggleZip = () => { };
+    let setSelection = () => { };
     let updateYear = () => { };
 
     // empties the selection 
@@ -233,6 +234,14 @@ function sideBySideBarChart() {
             drawSelection();
         };
 
+        setSelection = function (zips) {
+            selected.clear();
+            zips.forEach(zip => {
+                if (data.some(d => d.zip === zip)) selected.add(zip);
+            });
+            drawSelection();
+        };
+
         // click a bar to select it.
         svg.selectAll(".student-bar, .kids-bar")
             .style("cursor", "pointer")
@@ -288,6 +297,11 @@ function sideBySideBarChart() {
     // lets the map select or unselect a ZIP
     chart.toggleZip = function (zip, addToSelection) {
         toggleZip(zip, addToSelection);
+        return chart;
+    };
+
+    chart.setSelection = function (zips) {
+        setSelection(zips);
         return chart;
     };
 
