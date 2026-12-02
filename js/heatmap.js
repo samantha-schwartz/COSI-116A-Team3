@@ -91,7 +91,9 @@ Promise.all([
         kids2015: +row.pct_with_children_2015,
         kids2024: +row.pct_with_children_2024,
         households2015: +row.est_households_with_children_2015,
-        households2024: +row.est_households_with_children_2024
+        households2024: +row.est_households_with_children_2024,
+        rent2015: +row.avg_rent_2015,
+        rent2025: +row.avg_rent_2025
       });
     }
   }
