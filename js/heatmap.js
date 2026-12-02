@@ -26,8 +26,17 @@ Promise.all([
   d3.json("data/boston_zips.geojson"),
   d3.csv("data/boston_student_housing_summary_by_zip.csv"),
   d3.json("data/greater_boston_schools.geojson"),
-  d3.json("data/nearby_zips.geojson")
-]).then(function ([zips, rows, schools, nearby]) {
+  d3.json("data/nearby_zips.geojson"),
+  d3.csv("data/boston_colleges_universities.csv", function (d) {
+    return {
+      name: d.name,
+      address: d.address,
+      city: d.city,
+      latitude: +d.latitude,
+      longitude: +d.longitude
+    };
+  })
+]).then(function ([zips, rows, schools, nearby, colleges]) {
 
   // look up each ZIP's row by its ZIP code
   var byZip = {};
@@ -42,6 +51,27 @@ Promise.all([
       return d3.geoContains(zip, school.geometry.coordinates);
     });
   });
+  var collegesInZipCodes = colleges
+    .map(function (college) {
+      return {
+        type: "Feature",
+        geometry: {
+          type: "Point",
+          coordinates: [college.longitude, college.latitude]
+        },
+        properties: {
+          name: college.name,
+          address: college.address,
+          town: college.city,
+          type: "College or university"
+        }
+      };
+    })
+    .filter(function (college) {
+      return zips.features.some(function (zip) {
+        return d3.geoContains(zip, college.geometry.coordinates);
+      });
+    });
 
   var path = d3.geoPath()
     .projection(projection);
@@ -152,7 +182,7 @@ Promise.all([
     .attr("role", "status")
     .attr("aria-live", "polite")
     .style("display", "none");
-  var pinnedSchool = null;
+  var pinnedPoint = null;
 
   function positionSchoolPopup(event) {
     var bounds = heatmap.node().getBoundingClientRect();
@@ -164,19 +194,55 @@ Promise.all([
     schoolPopup.style("left", left + "px").style("top", top + "px");
   }
 
-  function showSchoolPopup(event, school) {
+  function showMapPointPopup(event, point) {
     schoolPopup.selectAll("*").remove();
-    schoolPopup.append("strong").text(school.properties.name);
+    schoolPopup.append("strong").text(point.properties.name);
     schoolPopup.append("div")
-      .text([school.properties.address, school.properties.town].filter(Boolean).join(", "));
-    if (school.properties.type) {
-      schoolPopup.append("div").text(school.properties.type);
+      .text([point.properties.address, point.properties.town].filter(Boolean).join(", "));
+    if (point.properties.type) {
+      schoolPopup.append("div").text(point.properties.type);
     }
     schoolPopup.style("display", "block");
     positionSchoolPopup(event);
   }
 
-  schoolLayer.selectAll("circle")
+  function addPopupInteractions(points) {
+    points
+      .style("cursor", "pointer")
+      .on("mouseover.popup", function (event, d) {
+        if (!pinnedPoint) showMapPointPopup(event, d);
+      })
+      .on("mousemove.popup", function (event) {
+        if (!pinnedPoint) positionSchoolPopup(event);
+      })
+      .on("mouseout.popup", function () {
+        if (!pinnedPoint) schoolPopup.style("display", "none");
+      })
+      .on("focus.popup", function (event, d) {
+        if (!pinnedPoint) {
+          var bounds = this.getBoundingClientRect();
+          showMapPointPopup({ clientX: bounds.left, clientY: bounds.top }, d);
+        }
+      })
+      .on("blur.popup", function () {
+        if (!pinnedPoint) schoolPopup.style("display", "none");
+      })
+      .on("click.details", function (event, d) {
+        event.stopPropagation();
+        pinnedPoint = d;
+        showMapPointPopup(event, d);
+      })
+      .on("keydown.details", function (event, d) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          pinnedPoint = d;
+          var bounds = this.getBoundingClientRect();
+          showMapPointPopup({ clientX: bounds.left, clientY: bounds.top }, d);
+        }
+      });
+  }
+
+  var schoolPoints = schoolLayer.selectAll("circle")
     .data(schoolsInZipCodes)
     .join("circle")
     .attr("class", "school-point")
@@ -190,50 +256,43 @@ Promise.all([
     .attr("tabindex", 0)
     .attr("aria-label", function (d) {
       return d.properties.name + ", " + d.properties.address + ", " + d.properties.town;
-    })
-    .style("cursor", "pointer")
-    .on("mouseover.popup", function (event, d) {
-      if (!pinnedSchool) showSchoolPopup(event, d);
-    })
-    .on("mousemove.popup", function (event) {
-      if (!pinnedSchool) positionSchoolPopup(event);
-    })
-    .on("mouseout.popup", function () {
-      if (!pinnedSchool) schoolPopup.style("display", "none");
-    })
-    .on("focus.popup", function (event, d) {
-      if (!pinnedSchool) {
-        var bounds = this.getBoundingClientRect();
-        showSchoolPopup({ clientX: bounds.left, clientY: bounds.top }, d);
-      }
-    })
-    .on("blur.popup", function () {
-      if (!pinnedSchool) schoolPopup.style("display", "none");
-    })
-    .on("click.details", function (event, d) {
-      event.stopPropagation();
-      pinnedSchool = d;
-      showSchoolPopup(event, d);
-    })
-    .on("keydown.details", function (event, d) {
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        pinnedSchool = d;
-        var bounds = this.getBoundingClientRect();
-        showSchoolPopup({ clientX: bounds.left, clientY: bounds.top }, d);
-      }
     });
+  addPopupInteractions(schoolPoints);
+
+  var collegeLayer = mapContent
+    .append("g")
+    .attr("class", "college-layer")
+    .attr("aria-label", "Boston area colleges and universities");
+  var collegePoints = collegeLayer.selectAll("circle")
+    .data(collegesInZipCodes)
+    .join("circle")
+    .attr("class", "college-point")
+    .attr("cx", function (d) { return projection(d.geometry.coordinates)[0]; })
+    .attr("cy", function (d) { return projection(d.geometry.coordinates)[1]; })
+    .attr("r", 3.2)
+    .attr("fill", "#e6550d")
+    .attr("opacity", 0.95)
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 0.7)
+    .attr("tabindex", 0)
+    .attr("aria-label", function (d) {
+      return [d.properties.name, d.properties.address, d.properties.town]
+        .filter(Boolean)
+        .join(", ");
+    });
+  addPopupInteractions(collegePoints);
 
   d3.select("svg#map").on("click.school-popup", function (event) {
-    if (!event.target.classList.contains("school-point")) {
-      pinnedSchool = null;
+    if (!event.target.classList.contains("school-point") &&
+        !event.target.classList.contains("college-point")) {
+      pinnedPoint = null;
       schoolPopup.style("display", "none");
     }
   });
 
   d3.select(document).on("keydown.school-popup", function (event) {
     if (event.key === "Escape") {
-      pinnedSchool = null;
+      pinnedPoint = null;
       schoolPopup.style("display", "none");
     }
   });
@@ -256,10 +315,24 @@ Promise.all([
     .attr("font-size", 12)
     .text("Public schools");
 
+  legend.append("circle")
+    .attr("cy", 16)
+    .attr("r", 3)
+    .attr("fill", "#e6550d")
+    .attr("opacity", 0.95)
+    .attr("stroke", "#fff")
+    .attr("stroke-width", 0.7);
+
+  legend.append("text")
+    .attr("x", 9)
+    .attr("y", 20)
+    .attr("font-size", 12)
+    .text("Colleges & universities");
+
   legend.append("text")
     .attr("class", "zip-legend-label")
     .attr("x", -6)
-    .attr("y", 25)
+    .attr("y", 42)
     .attr("font-size", 11)
     .text(selectedCategory === "families"
       ? "Homes with children, " + selectedYear + " (%)"
@@ -272,7 +345,7 @@ Promise.all([
 
   legend.append("rect")
     .attr("x", -6)
-    .attr("y", 32)
+    .attr("y", 49)
     .attr("width", 140)
     .attr("height", 10)
     .style("fill", "url(#zip-legend-gradient)")
@@ -282,12 +355,12 @@ Promise.all([
   // numbers under the left and right ends of the color bar
   var legendMin = legend.append("text")
     .attr("x", -6)
-    .attr("y", 55)
+    .attr("y", 72)
     .attr("font-size", 10);
 
   var legendMax = legend.append("text")
     .attr("x", 134)
-    .attr("y", 55)
+    .attr("y", 72)
     .attr("font-size", 10)
     .attr("text-anchor", "end");
 
