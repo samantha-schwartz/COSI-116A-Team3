@@ -21,6 +21,12 @@
       .text(`Off-campus students: ${d3.format(",")(row.students)}`);
     details.append("p")
       .text(`Homes with children (${year}): ${d3.format(".1f")(row["kids" + year])}% (${d3.format(",")(row["households" + year])} estimated households)`);
+
+
+    // one line that shows the change from 2015 to 2024
+    details.append("p")
+      .style("font-weight", "bold")
+      .text(`Change 2015 → 2024: ${d3.format(".1f")(row.kids2015)}% → ${d3.format(".1f")(row.kids2024)}%`);
   };
 
   // load the data, turning text into numbers as each row comes in
