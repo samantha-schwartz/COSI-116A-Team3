@@ -2,7 +2,7 @@
 // variables and prevent conflicts with other scripts
 ((() => {
 
-  window.selectedYear = 2015;
+  window.selectedYear = 2017;
   window.selectedCategory = "families";
 
   // shorter names for the long neighborhood labels
@@ -13,29 +13,45 @@
   };
 
   window.showZipDetails = row => {
+    window.lastDetailsRow = row; // remember it so the box can update when the year changes
     const details = d3.select("#zip-details");
     const year = window.selectedYear || 2024;
     details.selectAll("*").remove();
     details.append("h2").text(`${row.neighborhood || row.name} (${row.zip})`);
+    const studentsThisYear = row["students" + year];
     details.append("p")
-      .text(`Off-campus students: ${d3.format(",")(row.students)}`);
+      .text(studentsThisYear == null
+        ? `Off-campus students (${year}): no data`
+        : `Off-campus students (${year}): ${d3.format(",")(studentsThisYear)}`);
     details.append("p")
       .text(`Homes with children (${year}): ${d3.format(".1f")(row["kids" + year])}% (${d3.format(",")(row["households" + year])} estimated households)`);
 
 
     // one line that shows the change from 2015 to 2024
+    if (year > 2017) {
+      details.append("p")
+        .style("font-weight", "bold")
+        .text(`Share of homes with children, 2017 → ${year}: ${d3.format(".1f")(row.kids2017)}% → ${d3.format(".1f")(row["kids" + year])}%`);
+    }
+    // rent for the selected year (Zillow), empty if Zillow didn't track this ZIP yet
+    const rentThisYear = row["zillowRent" + year];
     details.append("p")
-      .style("font-weight", "bold")
-      .text(`Change in number of homes with children from 2015 → 2024: ${d3.format(".1f")(row.kids2015)}% → ${d3.format(".1f")(row.kids2024)}%`);
+      .text(rentThisYear == null
+        ? `Average rent (${year}): no data yet`
+        : `Average rent (${year}): $${d3.format(",")(rentThisYear)}`);
+  };
 
-    // shows the change in rent from 2015 to 2024
-      if (row.rent2015 == ''){
-      details.append("p")
-        .text(`Rent change from 2015 -> 2025: 2015 average rent not found`);
-      } else {
-      details.append("p")
-        .text(`Rent change from 2015 -> 2025: ${d3.format(",")(row.rent2015)} → ${d3.format(",")(row.rent2025)}`);
-      }
+  // empty cells become null 
+  window.byYear = d => {
+    const num = v => (v === undefined || v === "") ? null : +v;
+    const out = {};
+    for (let y = 2015; y <= 2024; y++) {
+      out["students" + y] = num(d["students_" + y]);
+      out["kids" + y] = num(d["pct_with_children_" + y]);
+      out["households" + y] = num(d["est_households_with_children_" + y]);
+      out["zillowRent" + y] = num(d["rent_" + y]);
+    }
+    return out;
   };
 
   // load the data, turning text into numbers as each row comes in
@@ -49,7 +65,8 @@
     households2015: +d.est_households_with_children_2015,
     households2024: +d.est_households_with_children_2024,
     rent2015: +d.avg_rent_2015,
-    rent2025: +d.avg_rent_2025
+    rent2025: +d.avg_rent_2025,     // students, homes with kids and rent for every year 
+    ...byYear(d)
 
   })).then(data => {
 
@@ -57,6 +74,7 @@
 
     // side-by-side bar chart
     const barChart = sideBySideBarChart()
+      .height(700)
       .onSelect(zips => {
         // this helps in outlining the selected ZIPs on the map and fade the others
         d3.selectAll("#states path")
@@ -68,6 +86,9 @@
         if (neighborhoodControl && zips.length > 0) {
           neighborhoodControl.selectZip(zips[zips.length - 1]);
         }
+        // show the details for the last neighborhood picked
+        const picked = data.find(d => d.zip === zips[zips.length - 1]);
+        if (picked) window.showZipDetails(picked);
       });
 
     barChart("#bar-chart", data);
@@ -88,6 +109,8 @@
       barChart.updateYear(year);
       neighborhoodControl.updateYear();
       if (window.updateHeatmapYear) window.updateHeatmapYear(year);
+      // redraw the details box for the same neighborhood with the new year's numbers
+      if (window.lastDetailsRow) window.showZipDetails(window.lastDetailsRow);
     };
 
     // year buttons

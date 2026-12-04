@@ -51,8 +51,11 @@ function sideBySideBarChart() {
             .padding(0.2);
 
         // left side: more students = longer bar going left
+        // the scale fits the biggest number from any year, so bars can grow and shrink
+        const maxStudents = d3.max(data, d =>
+            d3.max(d3.range(2017, 2025), yr => d["students" + yr] || 0));
         const xStudents = d3.scaleLinear()
-            .domain([0, d3.max(data, d => d.students)])
+            .domain([0, maxStudents])
             .range([middle, margin.left])
             .nice();
 
@@ -96,9 +99,9 @@ function sideBySideBarChart() {
             .data(data)
             .join("rect")
             .attr("class", "student-bar")
-            .attr("x", d => xStudents(d.students))
+            .attr("x", d => xStudents(d["students" + (window.selectedYear || 2024)] || 0))
             .attr("y", d => y(d.zip))
-            .attr("width", d => middle - xStudents(d.students))
+            .attr("width", d => middle - xStudents(d["students" + (window.selectedYear || 2024)] || 0))
             .attr("height", y.bandwidth())
             .attr("fill", BLUE);
 
@@ -157,7 +160,7 @@ function sideBySideBarChart() {
             .attr("text-anchor", "middle")
             .attr("font-size", 11)
             .attr("font-weight", "bold")
-            .text("Off-campus students (Fall 2024)");
+            .text("Off-campus students, Fall " + (window.selectedYear || 2024));
 
         svg.append("text")
             .attr("class", "kids-axis-title")
@@ -169,10 +172,18 @@ function sideBySideBarChart() {
             .text("Homes with kids, " + (window.selectedYear || 2024) + " (%)");
 
         updateYear = function (year) {
+            // bars slide to the new year's values (no data = no bar)
             svg.selectAll(".kids-bar")
-                .attr("width", d => xKids(d["kids" + year]) - middle);
+                .transition().duration(600)
+                .attr("width", d => xKids(d["kids" + year] || 0) - middle);
+            svg.selectAll(".student-bar")
+                .transition().duration(600)
+                .attr("x", d => xStudents(d["students" + year] || 0))
+                .attr("width", d => middle - xStudents(d["students" + year] || 0));
             svg.select(".kids-axis-title")
                 .text("Homes with kids, " + year + " (%)");
+            svg.select(".student-axis-title")
+                .text("Off-campus students, Fall " + year);
         };
 
         // chart title, top left like the template example
