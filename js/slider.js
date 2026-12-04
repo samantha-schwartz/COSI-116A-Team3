@@ -1,31 +1,62 @@
-
+// year slider with a play button: drag to pick a year, or press play to watch 2017 to 2024
 function yearButtons() {
 
     function chart(selector) {
 
-        const buttons = d3.select(selector)
-            .selectAll(".year-button");
+        const firstYear = 2017;
+        const lastYear = 2024;
+        const holder = d3.select(selector);
+        const playButton = holder.select("#play-button");
+        const slider = holder.select("#year-slider");
+        const yearLabel = holder.select("#year-label");
+        let timer = null;
 
-        buttons.on("click", function() {
-
-            const selectedYear = +d3.select(this).attr("data-year");
-
-            buttons.classed("active", false);
-
-            d3.select(this).classed("active", true);
-
+        // show a year everywhere (slider, label, charts)
+        function showYear(year) {
+            slider.property("value", year);
+            yearLabel.text(year);
             if (window.selectYear) {
-                window.selectYear(selectedYear);
+                window.selectYear(year);
             }
+        }
 
+        function stop() {
+            clearInterval(timer);
+            timer = null;
+            playButton.text("▶ Play");
+        }
+
+        // dragging the slider stops the animation and jumps to that year
+        slider.on("input", function () {
+            stop();
+            showYear(+this.value);
         });
 
+        // play goes one year forward every second, starting over if we're at the end
+        playButton.on("click", function () {
+            if (timer) {
+                stop();
+                return;
+            }
+            let year = +slider.property("value");
+            if (year >= lastYear) {
+                year = firstYear;
+                showYear(year);
+            }
+            playButton.text("❚❚ Pause");
+            timer = setInterval(function () {
+                year += 1;
+                showYear(year);
+                if (year >= lastYear) stop();
+            }, 1000);
+        });
+
+        showYear(+slider.property("value"));
         return chart;
     }
 
     return chart;
 }
-
 
 // slider for selecting neighborhoods based on different categories
 function neighborhoodSlider() {
@@ -45,6 +76,11 @@ function neighborhoodSlider() {
                 field: "students",
                 format: d => d3.format(",")(d),
                 color: "#4E79A7"
+            },
+            rent: {
+                label: "Average rent",
+                format: d => "$" + d3.format(",")(d),
+                color: "#57a24d"
             }
         };
 
@@ -122,7 +158,9 @@ function neighborhoodSlider() {
             const metric = metrics[selectedMetric];
             const field = selectedMetric === "families"
                 ? "kids" + (window.selectedYear || 2024)
-                : "students";
+                : selectedMetric === "rent"
+                    ? "zillowRent" + (window.selectedYear || 2024)
+                    : "students" + (window.selectedYear || 2024);
 
             // sort neighborhoods from lowest to highest value
             sortedData = data
@@ -177,7 +215,7 @@ function neighborhoodSlider() {
         }
 
         // update the chart when a different category is selected
-        dropdown.on("change", function() {
+        dropdown.on("change", function () {
 
             selectedMetric = this.value;
             window.selectedCategory = selectedMetric;
@@ -189,7 +227,7 @@ function neighborhoodSlider() {
         });
 
         // update the neighborhood when the slider moves
-        slider.on("input", function() {
+        slider.on("input", function () {
 
             selectedIndex = +this.value;
             selectedZip = sortedData[selectedIndex].zip;

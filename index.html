@@ -67,8 +67,9 @@
       <div id="category-control"></div>
 
       <div id="year-buttons">
-        <button class="year-button active" data-year="2015">2015</button>
-        <button class="year-button" data-year="2024">2024</button>
+        <button id="play-button" class="year-button">▶ Play</button>
+        <input id="year-slider" type="range" min="2017" max="2024" step="1" value="2017">
+        <span id="year-label">2017</span>
       </div>
       <button id="clear-selection">Clear selection</button>
 
@@ -91,7 +92,8 @@
 
     <!-- details box under both views -->
     <div id="zip-details" class="zip-details" aria-live="polite">
-      <p>Hover over a ZIP code or bar for neighbourhood details, or click a school or college point for its name and address.</p>
+      <p>Hover over a ZIP code or bar for neighbourhood details, or click a school or college point for its name and
+        address.</p>
     </div>
     <!-- Change viewbox to whatever you want, e.g. "0 0 1000 6000" This determines your aspect ratio and coordinate system -->
     <!-- Delete all the sample SVG code below after the viewbox to before the closing tag. Populate this part of the SVG with D3. -->

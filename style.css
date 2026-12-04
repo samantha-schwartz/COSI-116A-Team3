@@ -236,4 +236,18 @@ path {
 
 #clear-selection:hover {
 	background-color: #eee;
+
+}
+
+/* year slider next to the play button */
+#year-slider {
+	width: 160px;
+	accent-color: #4E79A7;
+	cursor: pointer;
+}
+
+#year-label {
+	font-size: 20px;
+	font-weight: bold;
+	min-width: 50px;
 }
