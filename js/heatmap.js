@@ -79,7 +79,14 @@ Promise.all([
   var familyColor = d3.scaleSequential(t => d3.interpolateOranges(0.2 + 0.8 * t))
     .domain([0, 40]);
   var studentColor = d3.scaleSequential(t => d3.interpolateBlues(0.2 + 0.8 * t))
-    .domain([0, d3.max(rows, function (r) { return +r.total_students; })]);
+    .domain([0, d3.max(rows, function (r) {
+      return d3.max(d3.range(2017, 2025), function (yr) { return +r["students_" + yr] || 0; });
+    })]);
+
+  // green for rent light = cheaper, dark = more expensive
+  // same scale for every year so you can see rent go up over time
+  var rentColor = d3.scaleSequential(t => d3.interpolateGreens(0.2 + 0.8 * t))
+    .domain([1800, 4800]);
 
   function showDetails(d) {
     var row = byZip[d.properties.zip];
@@ -93,15 +100,19 @@ Promise.all([
         households2015: +row.est_households_with_children_2015,
         households2024: +row.est_households_with_children_2024,
         rent2015: +row.avg_rent_2015,
-        rent2025: +row.avg_rent_2025
+        rent2025: +row.avg_rent_2025, ...window.byYear(row)
       });
     }
   }
 
   function zipFill(row) {
+    if (selectedCategory === "rent") {
+      var rent = row["rent_" + selectedYear];
+      return rent ? rentColor(+rent) : "#ddd"; // gray = no rent data that year
+    }
     return selectedCategory === "families"
       ? familyColor(+row["pct_with_children_" + selectedYear])
-      : studentColor(+row.total_students);
+      : (row["students_" + selectedYear] ? studentColor(+row["students_" + selectedYear]) : "#ddd");
   }
 
   function zipLabel(d) {
@@ -112,10 +123,23 @@ Promise.all([
         (+row["pct_with_children_" + selectedYear]).toFixed(1) +
         "% of homes with children in " + selectedYear;
     }
+    if (selectedCategory === "rent") {
+      var rent = row["rent_" + selectedYear];
+      return row.neighborhood + " (" + d.properties.zip + "): " +
+        (rent ? "$" + (+rent).toLocaleString() + " average rent in " + selectedYear
+          : "no rent data for " + selectedYear);
+    }
+    var students = row["students_" + selectedYear];
     return row.neighborhood + " (" + d.properties.zip + "): " +
-      (+row.total_students).toLocaleString() + " off-campus students (Fall 2024)";
+      (students ? (+students).toLocaleString() + " off-campus students (Fall " + selectedYear + ")"
+        : "no student data for " + selectedYear);
   }
-
+  // the legend title for the current category
+  function legendTitle() {
+    if (selectedCategory === "families") return "Homes with children, " + selectedYear + " (%)";
+    if (selectedCategory === "rent") return "Average rent, " + selectedYear + " ($)";
+    return "Off-campus students (Fall " + selectedYear + ")";
+  }
   function updateZipColors() {
     svgStates.selectAll("path")
       .style("fill", function (d) {
@@ -126,9 +150,7 @@ Promise.all([
       .text(zipLabel);
 
     legend.select(".zip-legend-label")
-      .text(selectedCategory === "families"
-        ? "Homes with children, " + selectedYear + " (%)"
-        : "Off-campus students (Fall 2024)");
+      .text(legendTitle());
 
 
     // update the color bar to match the new colors
@@ -286,7 +308,7 @@ Promise.all([
 
   d3.select("svg#map").on("click.school-popup", function (event) {
     if (!event.target.classList.contains("school-point") &&
-        !event.target.classList.contains("college-point")) {
+      !event.target.classList.contains("college-point")) {
       pinnedPoint = null;
       schoolPopup.style("display", "none");
     }
@@ -368,7 +390,9 @@ Promise.all([
 
   // fills the color bar with the colors of the current category
   function updateColorBar() {
-    var scale = selectedCategory === "families" ? familyColor : studentColor;
+    var scale = selectedCategory === "families" ? familyColor
+      : selectedCategory === "rent" ? rentColor
+        : studentColor;
     var lo = scale.domain()[0];
     var hi = scale.domain()[1];
 
@@ -377,7 +401,11 @@ Promise.all([
       .join("stop")
       .attr("offset", function (t) { return (t * 100) + "%"; })
       .attr("stop-color", function (t) { return scale(lo + t * (hi - lo)); });
-
+    if (selectedCategory === "rent") {
+      legendMin.text("$" + d3.format(",")(lo));
+      legendMax.text("$" + d3.format(",")(hi));
+      return;
+    }
     legendMin.text(selectedCategory === "families" ? "0%" : "0");
     legendMax.text(selectedCategory === "families" ? hi + "%" : d3.format(",")(hi));
   }
